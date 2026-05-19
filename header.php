@@ -113,6 +113,9 @@ body {background: <?= $bender_settings["colors"]["site"]["bg"] ?>; color: <?= $b
 .link_color_second {color: <?= $bender_settings["colors"]["link_second"]["color"] ?>; }
 .link_color_second:hover { color: <?= $bender_settings["colors"]["link_second"]["hover"] ?>;}
 
+/* CSS VAR */
+--b-link-color: <?= $bender_settings["colors"]["link"]["color"] ?>;
+
 /* custom styles */
 <?= $bender_settings["custom"]["style"]; ?>
 /* custom styles END */

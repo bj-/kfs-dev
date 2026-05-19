@@ -814,7 +814,7 @@ $block["filters"] = bender_filterdata($block["items"]);
 
 <?php
 /// TEST DATA - размножаем проекты в тестовых целях
-/* 
+ 
 if ( ! empty( $block['items'] ) ) {
     $original_items = $block['items']; // Сохраняем исходный массив
     
@@ -823,7 +823,7 @@ if ( ! empty( $block['items'] ) ) {
         $block['items'] = array_merge( $block['items'], $original_items );
     }
 }
-*/
+
 ?>
 
 
@@ -1201,38 +1201,84 @@ document.addEventListener('DOMContentLoaded', function() {
 
 
     // === Фильтрация списков ===
-    function filterProjects() {
-        const districtVal = districtInput?.value.toLowerCase().trim() || '';
-        const squareMin = parseFloat(squareMinInput?.value) || 0;
-        const squareMax = parseFloat(squareMaxInput?.value) || Infinity;
-        const priceMin = parseFloat(priceMinInput?.value) || 0;
-        const priceMax = parseFloat(priceMaxInput?.value) || Infinity;
+	// === Фильтрация списков ===
+	function filterProjects() {
+		const districtVal = districtInput?.value.toLowerCase().trim() || '';
+		const squareMin = parseFloat(squareMinInput?.value) || 0;
+		const squareMax = parseFloat(squareMaxInput?.value) || Infinity;
+		const priceMin = parseFloat(priceMinInput?.value) || 0;
+		const priceMax = parseFloat(priceMaxInput?.value) || Infinity;
 
-        const visibleContainer = (currentProjectStatus === 'active') ? contentActual : contentDone;
-        if (!visibleContainer || visibleContainer.style.display === 'none') return;
+		const visibleContainer = (currentProjectStatus === 'active') ? contentActual : contentDone;
+		if (!visibleContainer || visibleContainer.style.display === 'none') return;
 
-        visibleContainer.querySelectorAll('.item[project-filterdata]').forEach(item => {
-            try {
-                const filterData = JSON.parse(item.getAttribute('project-filterdata'));
-                let show = true;
+		// === 🔥 Определяем, есть ли активные фильтры ===
+		const districtRaw = districtInput?.value?.trim();
+		const hasDistrictFilter = districtRaw && districtRaw !== 'any';
+		const squareMinRaw = squareMinInput?.value?.trim();
+		const squareMaxRaw = squareMaxInput?.value?.trim();
+		const priceMinRaw = priceMinInput?.value?.trim();
+		const priceMaxRaw = priceMaxInput?.value?.trim();
+		
+		const hasFilters = hasDistrictFilter || 
+						  squareMinRaw !== '' || squareMaxRaw !== '' || 
+						  priceMinRaw !== '' || priceMaxRaw !== '';
 
-                if (districtVal && filterData.district?.value?.val) {
-                    if (!filterData.district.value.val.toLowerCase().includes(districtVal)) show = false;
-                }
-                if (filterData.area_square?.value?.min !== undefined) {
-                    const itemSquare = parseFloat(filterData.area_square.value.min) || 0;
-                    if (itemSquare < squareMin || itemSquare > squareMax) show = false;
-                }
-                if (filterData.price?.value?.min !== undefined) {
-                    const itemPrice = parseFloat(filterData.price.value.min) || 0;
-                    if (itemPrice < priceMin || itemPrice > priceMax) show = false;
-                }
-                item.style.display = show ? 'flex' : 'none';
-            } catch (e) {
-                console.warn('Фильтрация списка:', e);
-            }
-        });
-    }
+		// === 🔥 Управляем видимостью .row в блоке "Завершенные" ===
+		// Если есть фильтры — скрываем .row, чтобы верстка не "плыла" при <3 элементах
+		if (visibleContainer === contentDone) {
+			const rowBlock = visibleContainer.querySelector('.row');
+			if (rowBlock) {
+				rowBlock.style.display = hasFilters ? 'none' : 'flex';
+			}
+		}
+
+		// === Фильтрация элементов ===
+		visibleContainer.querySelectorAll('.item[project-filterdata]').forEach(item => {
+			try {
+				// 🔥 Если есть фильтры — .hidden_item участвуют в фильтрации
+				// Если нет фильтров — .hidden_item всегда скрыты (дубли .row на десктопе)
+				const isHiddenItem = item.classList.contains('hidden_item');
+				const isInDone = visibleContainer === contentDone;
+				
+				if (isInDone && isHiddenItem && !hasFilters) {
+					// Нет фильтров: дубли из .grid скрыты, т.к. есть .row
+					item.style.display = 'none';
+					return;
+				}
+
+				const filterData = JSON.parse(item.getAttribute('project-filterdata'));
+				let show = true;
+
+				if (hasDistrictFilter && filterData.district?.value?.val) {
+					if (!filterData.district.value.val.toLowerCase().includes(districtVal)) show = false;
+				}
+				if (filterData.area_square?.value?.min !== undefined) {
+					const itemSquare = parseFloat(filterData.area_square.value.min) || 0;
+					if (squareMinRaw !== '' && itemSquare < squareMin) show = false;
+					if (squareMaxRaw !== '' && itemSquare > squareMax) show = false;
+				}
+				if (filterData.price?.value?.min !== undefined) {
+					const itemPrice = parseFloat(filterData.price.value.min) || 0;
+					if (priceMinRaw !== '' && itemPrice < priceMin) show = false;
+					if (priceMaxRaw !== '' && itemPrice > priceMax) show = false;
+				}
+				item.style.display = show ? 'flex' : 'none';
+			} catch (e) {
+				console.warn('Фильтрация списка:', e);
+			}
+		});
+	}
+
+	// 🔥 Пересчитывать фильтрацию при изменении размера окна
+	let resizeTimeout;
+	window.addEventListener('resize', () => {
+		clearTimeout(resizeTimeout);
+		resizeTimeout = setTimeout(() => {
+			// Перезапускаем фильтрацию для актуального режима верстки
+			filterProjects();
+		}, 200);
+	});	
 
     // === 🔥 Фильтрация маркеров на карте ===
 	// === 🔥 Фильтрация маркеров на карте (ИСПРАВЛЕННАЯ) ===

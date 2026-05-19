@@ -1319,21 +1319,43 @@ document.addEventListener('DOMContentLoaded', function() {
 	}
 
     // === Обработчики фильтров ===
-    filterBtn?.addEventListener('click', () => {
-        filterProjects();
-        filterMapMarkers();
-    });
+	// === Debounce: задержка вызова функции ===
+	function debounce(func, wait) {
+		let timeout;
+		return function executedFunction(...args) {
+			const later = () => {
+				clearTimeout(timeout);
+				func(...args);
+			};
+			clearTimeout(timeout);
+			timeout = setTimeout(later, wait);
+		};
+	}
 
-    [districtInput, squareMinInput, squareMaxInput, priceMinInput, priceMaxInput].forEach(input => {
-        input?.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                filterProjects();
-                filterMapMarkers();
-            }
-        });
-    });
+	// === Обработчики с debounce (300 мс) ===
+	const debouncedFilter = debounce(() => {
+		filterProjects();
+		filterMapMarkers();
+	}, 300);
 
+	filterBtn?.addEventListener('click', () => {
+		// При клике — сразу, без задержки
+		filterProjects();
+		filterMapMarkers();
+	});
+
+	[districtInput, squareMinInput, squareMaxInput, priceMinInput, priceMaxInput].forEach(input => {
+		if (!input) return;
+		input.addEventListener('input', debouncedFilter);
+		input.addEventListener('change', debouncedFilter);
+		input.addEventListener('keypress', (e) => {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				filterProjects();
+				filterMapMarkers();
+			}
+		});
+	});
     // === 🔥 ЕДИНАЯ инициализация ===
     setTimeout(() => {
         const mapContainer = container?.querySelector('.content .map');

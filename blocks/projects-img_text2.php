@@ -1149,26 +1149,37 @@ document.addEventListener('DOMContentLoaded', function() {
     let currentProjectStatus = 'active'; // по умолчанию "В продаже"
 
     // === Переключение вида: карта / список ===
-    let isMapView = false;
-    mapToggleBtn?.addEventListener('click', function() {
-        isMapView = !isMapView;
-        if (isMapView) {
-            if (contentMap) contentMap.style.display = 'block';
-            if (contentActual) contentActual.style.display = 'none';
-            if (contentDone) contentDone.style.display = 'none';
-            this.textContent = 'Списком';
-        } else {
-            if (contentMap) contentMap.style.display = 'none';
-            if (contentActual) contentActual.style.display = (currentProjectStatus === 'active') ? 'flex' : 'none';
-            if (contentDone) contentDone.style.display = (currentProjectStatus === 'done') ? 'flex' : 'none';
-            this.textContent = 'На карте';
-        }
-        if (isMapView) {
-            setTimeout(filterMapMarkers, 200);
-        }
-    });
+	// === Переключение вида: карта / список ===
+	let isMapView = false;
 
-    // === Переключение статуса ===
+	mapToggleBtn?.addEventListener('click', function() {
+		isMapView = !isMapView;
+		
+		if (isMapView) {
+			// 🔹 Режим карты: показать карту, скрыть списки
+			if (contentMap) contentMap.style.display = 'block';
+			if (contentActual) contentActual.style.display = 'none';
+			if (contentDone) contentDone.style.display = 'none';
+			this.textContent = 'Списком';
+			
+			// 🔥 Применить фильтры к маркерам на карте
+			setTimeout(filterMapMarkers, 200);
+			
+		} else {
+			// 🔹 Режим списка: показать списки, скрыть карту
+			if (contentMap) contentMap.style.display = 'none';
+			
+			// 1. Показать контейнер согласно текущему статусу
+			if (contentActual) contentActual.style.display = (currentProjectStatus === 'active') ? 'flex' : 'none';
+			if (contentDone) contentDone.style.display = (currentProjectStatus === 'done') ? 'flex' : 'none';
+			
+			// 🔥 2. Применить текущие фильтры к списку
+			filterProjects();
+			
+			this.textContent = 'На карте';
+		}
+	});
+
 	// === Переключение статуса ===
 	function switchStatus(type) {
 		// 🔥 Обновляем глобальный статус
@@ -1187,6 +1198,9 @@ document.addEventListener('DOMContentLoaded', function() {
 		if (!isMapView) {
 			if (contentActual) contentActual.style.display = (type === 'actual') ? 'flex' : 'none';
 			if (contentDone) contentDone.style.display = (type === 'done') ? 'flex' : 'none';
+			
+			// 🔥 Применить текущие фильтры к списку при переключении статуса
+			filterProjects();
 		}
 		
 		// Фильтрация маркеров на карте (работает всегда)
@@ -1200,21 +1214,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
 
 
-    // === Фильтрация списков ===
 	// === Фильтрация списков ===
 	function filterProjects() {
-		const districtVal = districtInput?.value.toLowerCase().trim() || '';
-		const squareMin = parseFloat(squareMinInput?.value) || 0;
-		const squareMax = parseFloat(squareMaxInput?.value) || Infinity;
-		const priceMin = parseFloat(priceMinInput?.value) || 0;
-		const priceMax = parseFloat(priceMaxInput?.value) || Infinity;
-
 		const visibleContainer = (currentProjectStatus === 'active') ? contentActual : contentDone;
 		if (!visibleContainer || visibleContainer.style.display === 'none') return;
 
-		// === 🔥 Определяем, есть ли активные фильтры ===
+		// === 🔥 Читаем значения фильтров ===
 		const districtRaw = districtInput?.value?.trim();
 		const hasDistrictFilter = districtRaw && districtRaw !== 'any';
+		const districtVal = hasDistrictFilter ? districtRaw.toLowerCase() : '';
+		
 		const squareMinRaw = squareMinInput?.value?.trim();
 		const squareMaxRaw = squareMaxInput?.value?.trim();
 		const priceMinRaw = priceMinInput?.value?.trim();
@@ -1225,7 +1234,6 @@ document.addEventListener('DOMContentLoaded', function() {
 						  priceMinRaw !== '' || priceMaxRaw !== '';
 
 		// === 🔥 Управляем видимостью .row в блоке "Завершенные" ===
-		// Если есть фильтры — скрываем .row, чтобы верстка не "плыла" при <3 элементах
 		if (visibleContainer === contentDone) {
 			const rowBlock = visibleContainer.querySelector('.row');
 			if (rowBlock) {
@@ -1236,38 +1244,53 @@ document.addEventListener('DOMContentLoaded', function() {
 		// === Фильтрация элементов ===
 		visibleContainer.querySelectorAll('.item[project-filterdata]').forEach(item => {
 			try {
-				// 🔥 Если есть фильтры — .hidden_item участвуют в фильтрации
-				// Если нет фильтров — .hidden_item всегда скрыты (дубли .row на десктопе)
+				// 🔥 Скрыть .hidden_item на десктопе, если нет фильтров
 				const isHiddenItem = item.classList.contains('hidden_item');
 				const isInDone = visibleContainer === contentDone;
 				
 				if (isInDone && isHiddenItem && !hasFilters) {
-					// Нет фильтров: дубли из .grid скрыты, т.к. есть .row
 					item.style.display = 'none';
 					return;
 				}
 
-				const filterData = JSON.parse(item.getAttribute('project-filterdata'));
+				const filterDataRaw = item.getAttribute('project-filterdata');
+				if (!filterDataRaw) return;
+				
+				const filterData = JSON.parse(filterDataRaw); // 🔥 Это МАССИВ [{key, value}, ...]
 				let show = true;
 
-				if (hasDistrictFilter && filterData.district?.value?.val) {
-					if (!filterData.district.value.val.toLowerCase().includes(districtVal)) show = false;
+				// 🔥 1. Фильтр по району (через .find, т.к. массив)
+				if (hasDistrictFilter) {
+					const districtFilter = filterData.find(f => f.key === 'district');
+					const itemDistrict = districtFilter?.value?.val?.toLowerCase() || '';
+					if (!itemDistrict.includes(districtVal)) show = false;
 				}
-				if (filterData.area_square?.value?.min !== undefined) {
-					const itemSquare = parseFloat(filterData.area_square.value.min) || 0;
-					if (squareMinRaw !== '' && itemSquare < squareMin) show = false;
-					if (squareMaxRaw !== '' && itemSquare > squareMax) show = false;
+
+				// 🔥 2. Фильтр по площади
+				if (show && (squareMinRaw !== '' || squareMaxRaw !== '')) {
+					const areaFilter = filterData.find(f => f.key === 'area_square');
+					const itemSquare = parseFloat(areaFilter?.value?.min) || 0;
+					if (squareMinRaw !== '' && itemSquare < parseFloat(squareMinRaw)) show = false;
+					if (squareMaxRaw !== '' && itemSquare > parseFloat(squareMaxRaw)) show = false;
 				}
-				if (filterData.price?.value?.min !== undefined) {
-					const itemPrice = parseFloat(filterData.price.value.min) || 0;
-					if (priceMinRaw !== '' && itemPrice < priceMin) show = false;
-					if (priceMaxRaw !== '' && itemPrice > priceMax) show = false;
+
+				// 🔥 3. Фильтр по цене
+				if (show && (priceMinRaw !== '' || priceMaxRaw !== '')) {
+					const priceFilter = filterData.find(f => f.key === 'price');
+					const itemPrice = parseFloat(priceFilter?.value?.min) || 0;
+					if (priceMinRaw !== '' && itemPrice < parseFloat(priceMinRaw)) show = false;
+					if (priceMaxRaw !== '' && itemPrice > parseFloat(priceMaxRaw)) show = false;
 				}
+
 				item.style.display = show ? 'flex' : 'none';
+				
 			} catch (e) {
-				console.warn('Фильтрация списка:', e);
+				console.warn('❌ Фильтрация списка:', e, item);
 			}
 		});
+		
+		// 🔍 Лог для отладки
+		console.log(`📋 Список: статус="${currentProjectStatus}", фильтры=${hasFilters ? 'есть' : 'нет'}`);
 	}
 
 	// 🔥 Пересчитывать фильтрацию при изменении размера окна

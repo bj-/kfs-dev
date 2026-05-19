@@ -814,6 +814,7 @@ $block["filters"] = bender_filterdata($block["items"]);
 
 <?php
 /// TEST DATA - размножаем проекты в тестовых целях
+/* 
 if ( ! empty( $block['items'] ) ) {
     $original_items = $block['items']; // Сохраняем исходный массив
     
@@ -822,6 +823,7 @@ if ( ! empty( $block['items'] ) ) {
         $block['items'] = array_merge( $block['items'], $original_items );
     }
 }
+*/
 ?>
 
 
@@ -1129,21 +1131,29 @@ document.addEventListener('DOMContentLoaded', function() {
     const container = document.getElementById('<?= $bUID; ?>');
     if (!container) return;
 
-    // Элементы переключения статуса (кнопки)
+    // Элементы управления
     const statusActualBtn = container.querySelector('#actual');
     const statusDoneBtn = container.querySelector('#done');
-    
-    // Блоки контента (обратите внимание: .actual вместо .active)
     const contentActual = container.querySelector('.content .actual');
     const contentDone = container.querySelector('.content .done');
     const contentMap = container.querySelector('.content .map');
-    
-    // Кнопка переключения вида "На карте" / "Списком"
     const mapToggleBtn = container.querySelector('.map .button');
+    const filterBtn = container.querySelector('.buttons .button');
+    const districtInput = container.querySelector('#district');
+    const squareMinInput = container.querySelector('#square_min');
+    const squareMaxInput = container.querySelector('#square_max');
+    const priceMinInput = container.querySelector('#price_min');
+    const priceMaxInput = container.querySelector('#price_max');
 
-    // === 1. Переключение "В продаже" / "Завершенные" ===
+    // 🔥 ГЛОБАЛЬНЫЙ СТАТУС — не зависит от классов в DOM
+    let currentProjectStatus = 'active'; // по умолчанию "В продаже"
+
+    // === Переключение статуса ===
     function switchStatus(type) {
-        // Обновляем активную кнопку (класс actual для выделения)
+        // 🔥 Обновляем глобальный статус
+        currentProjectStatus = (type === 'actual') ? 'active' : 'done';
+        
+        // Визуальное переключение кнопок
         if (type === 'actual') {
             statusActualBtn?.classList.add('active');
             statusDoneBtn?.classList.remove('active');
@@ -1152,61 +1162,40 @@ document.addEventListener('DOMContentLoaded', function() {
             statusActualBtn?.classList.remove('active');
         }
         
-        // Показываем нужный блок, скрываем другой
+        // Показ/скрытие блоков списков
         if (contentActual) contentActual.style.display = (type === 'actual') ? 'flex' : 'none';
         if (contentDone) contentDone.style.display = (type === 'done') ? 'flex' : 'none';
+        
+        // Фильтрация
+        filterMapMarkers();
     }
 
-    // Инициализация: показываем "В продаже" по умолчанию
+    // Инициализация
     switchStatus('actual');
-
     statusActualBtn?.addEventListener('click', () => switchStatus('actual'));
     statusDoneBtn?.addEventListener('click', () => switchStatus('done'));
 
-    // === 2. Переключение "Списком" / "На карте" ===
+    // === Переключение вида: карта / список ===
     let isMapView = false;
-    
     mapToggleBtn?.addEventListener('click', function() {
         isMapView = !isMapView;
-        
         if (isMapView) {
-            // Показываем карту, скрываем списки
             if (contentMap) contentMap.style.display = 'block';
             if (contentActual) contentActual.style.display = 'none';
             if (contentDone) contentDone.style.display = 'none';
-            
-            // Меняем текст кнопки
             this.textContent = 'Списком';
-            
-            // Скрываем фильтр при показе карты (опционально, можно закомментировать)
-            //const filter = container.querySelector('#filter');
-            //if (filter) filter.style.display = 'none';
         } else {
-            // Показываем списки, скрываем карту
             if (contentMap) contentMap.style.display = 'none';
-            
-            // Возвращаем отображение в зависимости от активной кнопки статуса
-            const isActualActive = statusActualBtn?.classList.contains('actual');
-            if (contentActual) contentActual.style.display = isActualActive ? 'flex' : 'none';
-            if (contentDone) contentDone.style.display = !isActualActive ? 'flex' : 'none';
-            
-            // Меняем текст кнопки
+            if (contentActual) contentActual.style.display = (currentProjectStatus === 'active') ? 'flex' : 'none';
+            if (contentDone) contentDone.style.display = (currentProjectStatus === 'done') ? 'flex' : 'none';
             this.textContent = 'На карте';
-            
-            // Показываем фильтр обратно
-            //const filter = container.querySelector('#filter');
-            //if (filter) filter.style.display = 'flex';
+        }
+        if (isMapView) {
+            setTimeout(filterMapMarkers, 200);
         }
     });
 
-    // === 3. Фильтрация проектов ===
-    const filterBtn = container.querySelector('.buttons .button');
-    const districtInput = container.querySelector('#district');
-    const squareMinInput = container.querySelector('#square_min');
-    const squareMaxInput = container.querySelector('#square_max');
-    const priceMinInput = container.querySelector('#price_min');
-    const priceMaxInput = container.querySelector('#price_max');
-
+    // === Фильтрация списков ===
     function filterProjects() {
         const districtVal = districtInput?.value.toLowerCase().trim() || '';
         const squareMin = parseFloat(squareMinInput?.value) || 0;
@@ -1214,51 +1203,173 @@ document.addEventListener('DOMContentLoaded', function() {
         const priceMin = parseFloat(priceMinInput?.value) || 0;
         const priceMax = parseFloat(priceMaxInput?.value) || Infinity;
 
-        // Определяем, какой контейнер сейчас видим
-        const visibleContainer = contentActual?.style.display !== 'none' ? contentActual : 
-                                contentDone?.style.display !== 'none' ? contentDone : null;
-        
-        if (!visibleContainer) return;
+        const visibleContainer = (currentProjectStatus === 'active') ? contentActual : contentDone;
+        if (!visibleContainer || visibleContainer.style.display === 'none') return;
 
-        const items = visibleContainer.querySelectorAll('.item[project-filterdata]');
-        
-        items.forEach(item => {
+        visibleContainer.querySelectorAll('.item[project-filterdata]').forEach(item => {
             try {
                 const filterData = JSON.parse(item.getAttribute('project-filterdata'));
                 let show = true;
 
-                // Фильтр по району (частичное совпадение)
                 if (districtVal && filterData.district?.value?.val) {
-                    const itemDistrict = filterData.district.value.val.toLowerCase();
-                    if (!itemDistrict.includes(districtVal)) show = false;
+                    if (!filterData.district.value.val.toLowerCase().includes(districtVal)) show = false;
                 }
-
-                // Фильтр по площади участка
                 if (filterData.area_square?.value?.min !== undefined) {
                     const itemSquare = parseFloat(filterData.area_square.value.min) || 0;
                     if (itemSquare < squareMin || itemSquare > squareMax) show = false;
                 }
-
-                // Фильтр по цене
                 if (filterData.price?.value?.min !== undefined) {
                     const itemPrice = parseFloat(filterData.price.value.min) || 0;
                     if (itemPrice < priceMin || itemPrice > priceMax) show = false;
                 }
-
                 item.style.display = show ? 'flex' : 'none';
             } catch (e) {
-                console.warn('Ошибка фильтрации:', e);
+                console.warn('Фильтрация списка:', e);
             }
         });
     }
 
-    filterBtn?.addEventListener('click', filterProjects);
-    
-    // Фильтрация по нажатию Enter в полях ввода
+    // === 🔥 Фильтрация маркеров на карте ===
+	// === 🔥 Фильтрация маркеров на карте (ИСПРАВЛЕННАЯ) ===
+	function filterMapMarkers() {
+		const mapContainer = container?.querySelector('.content .map');
+		if (!mapContainer || mapContainer.style.display === 'none') return;
+
+		const currentStatus = currentProjectStatus;
+
+		// === 🔥 Читаем значения фильтров ===
+		let districtVal = (districtInput?.value || '').toLowerCase().trim();
+		// 🔥 "any" = любой район = нет фильтра
+		if (districtVal === 'any') districtVal = '';
+		
+		const squareMinRaw = squareMinInput?.value?.trim();
+		const squareMaxRaw = squareMaxInput?.value?.trim();
+		const priceMinRaw = priceMinInput?.value?.trim();
+		const priceMaxRaw = priceMaxInput?.value?.trim();
+		
+		const squareMin = squareMinRaw !== '' ? parseFloat(squareMinRaw) || 0 : 0;
+		const squareMax = squareMaxRaw !== '' ? parseFloat(squareMaxRaw) || Infinity : Infinity;
+		const priceMin = priceMinRaw !== '' ? parseFloat(priceMinRaw) || 0 : 0;
+		const priceMax = priceMaxRaw !== '' ? parseFloat(priceMaxRaw) || Infinity : Infinity;
+
+		// === 🔥 Определяем, есть ли активные фильтры ===
+		const hasFilters = districtVal || 
+						  squareMinRaw !== '' || squareMaxRaw !== '' || 
+						  priceMinRaw !== '' || priceMaxRaw !== '';
+
+		const markers = mapContainer.querySelectorAll('.poi > .item[project-status]');
+		
+		markers.forEach(marker => {
+			try {
+				const status = marker.getAttribute('project-status');
+				const filterDataRaw = marker.getAttribute('project-filterdata');
+				if (!filterDataRaw) {
+					marker.style.display = 'none';
+					return;
+				}
+
+				const filterData = JSON.parse(filterDataRaw);
+				let show = true;
+
+				// 1. Статус — ВСЕГДА фильтруем
+				if (status !== currentStatus) {
+					show = false;
+				}
+
+				// 2-4. Остальные фильтры — только если заданы
+				if (show && hasFilters) {
+					// Район
+					if (districtVal) {
+						const df = filterData.find(f => f.key === 'district');
+						const dVal = df?.value?.val?.toLowerCase() || '';
+						if (!dVal.includes(districtVal)) show = false;
+					}
+					// Площадь
+					if (show && (squareMinRaw !== '' || squareMaxRaw !== '')) {
+						const af = filterData.find(f => f.key === 'area_square');
+						const sq = parseFloat(af?.value?.min) || 0;
+						if (squareMinRaw !== '' && sq < squareMin) show = false;
+						if (squareMaxRaw !== '' && sq > squareMax) show = false;
+					}
+					// Цена
+					if (show && (priceMinRaw !== '' || priceMaxRaw !== '')) {
+						const pf = filterData.find(f => f.key === 'price');
+						const pr = parseFloat(pf?.value?.min) || 0;
+						if (priceMinRaw !== '' && pr < priceMin) show = false;
+						if (priceMaxRaw !== '' && pr > priceMax) show = false;
+					}
+				}
+
+				marker.style.display = show ? 'block' : 'none';
+				
+				if (show) {
+					[' .poi-ico', '.poi-name'].forEach(sel => {
+						const el = marker.querySelector(sel.trim());
+						if (el && el.style.display === 'none') el.style.display = 'block';
+					});
+				}
+
+			} catch (e) {
+				console.warn('❌ Маркер:', e);
+				marker.style.display = 'block';
+			}
+		});
+		
+		console.log(`✅ Карта: статус="${currentStatus}", маркеров=${markers.length}, фильтры=${hasFilters ? 'есть' : 'нет'}`);
+	}
+
+    // === Обработчики фильтров ===
+    filterBtn?.addEventListener('click', () => {
+        filterProjects();
+        filterMapMarkers();
+    });
+
     [districtInput, squareMinInput, squareMaxInput, priceMinInput, priceMaxInput].forEach(input => {
         input?.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') filterProjects();
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                filterProjects();
+                filterMapMarkers();
+            }
         });
     });
+
+    // === 🔥 ЕДИНАЯ инициализация ===
+    setTimeout(() => {
+        const mapContainer = container?.querySelector('.content .map');
+        if (mapContainer && mapContainer.style.display !== 'none') {
+            // Сначала сбрасываем стили
+            mapContainer.querySelectorAll('.poi > .item[project-status]').forEach(m => {
+                m.style.display = '';
+                m.querySelectorAll('.poi-ico, .poi-name').forEach(el => {
+                    if (el) el.style.display = '';
+                });
+            });
+            // Затем применяем фильтрацию
+            filterMapMarkers();
+        }
+    }, 500);
+
+    // 🔍 Отладка (закомментировать в продакшене)
+    setTimeout(() => {
+        const mapContainer = container?.querySelector('.content .map');
+        if (!mapContainer) return;
+        
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach(m => {
+                if (m.attributeName === 'style' && m.target.classList?.contains('item')) {
+                    const display = m.target.style.display;
+                    if (display === 'none') {
+                        console.log('🕵️ Маркер скрыт:', m.target, 'caller:', new Error().stack);
+                    }
+                }
+            });
+        });
+        
+        mapContainer.querySelectorAll('.poi > .item').forEach(marker => {
+            observer.observe(marker, { attributes: true, attributeFilter: ['style'] });
+        });
+        console.log('🔍 MutationObserver активен');
+    }, 1000);	
 });
 </script>

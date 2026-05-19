@@ -1148,33 +1148,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // 🔥 ГЛОБАЛЬНЫЙ СТАТУС — не зависит от классов в DOM
     let currentProjectStatus = 'active'; // по умолчанию "В продаже"
 
-    // === Переключение статуса ===
-    function switchStatus(type) {
-        // 🔥 Обновляем глобальный статус
-        currentProjectStatus = (type === 'actual') ? 'active' : 'done';
-        
-        // Визуальное переключение кнопок
-        if (type === 'actual') {
-            statusActualBtn?.classList.add('active');
-            statusDoneBtn?.classList.remove('active');
-        } else {
-            statusDoneBtn?.classList.add('active');
-            statusActualBtn?.classList.remove('active');
-        }
-        
-        // Показ/скрытие блоков списков
-        if (contentActual) contentActual.style.display = (type === 'actual') ? 'flex' : 'none';
-        if (contentDone) contentDone.style.display = (type === 'done') ? 'flex' : 'none';
-        
-        // Фильтрация
-        filterMapMarkers();
-    }
-
-    // Инициализация
-    switchStatus('actual');
-    statusActualBtn?.addEventListener('click', () => switchStatus('actual'));
-    statusDoneBtn?.addEventListener('click', () => switchStatus('done'));
-
     // === Переключение вида: карта / список ===
     let isMapView = false;
     mapToggleBtn?.addEventListener('click', function() {
@@ -1194,6 +1167,38 @@ document.addEventListener('DOMContentLoaded', function() {
             setTimeout(filterMapMarkers, 200);
         }
     });
+
+    // === Переключение статуса ===
+	// === Переключение статуса ===
+	function switchStatus(type) {
+		// 🔥 Обновляем глобальный статус
+		currentProjectStatus = (type === 'actual') ? 'active' : 'done';
+		
+		// Визуальное переключение кнопок
+		if (type === 'actual') {
+			statusActualBtn?.classList.add('active');
+			statusDoneBtn?.classList.remove('active');
+		} else {
+			statusDoneBtn?.classList.add('active');
+			statusActualBtn?.classList.remove('active');
+		}
+		
+		// 🔥 FIX: Показ/скрытие списков ТОЛЬКО если НЕ в режиме карты
+		if (!isMapView) {
+			if (contentActual) contentActual.style.display = (type === 'actual') ? 'flex' : 'none';
+			if (contentDone) contentDone.style.display = (type === 'done') ? 'flex' : 'none';
+		}
+		
+		// Фильтрация маркеров на карте (работает всегда)
+		filterMapMarkers();
+	}
+
+    // Инициализация
+    switchStatus('actual');
+    statusActualBtn?.addEventListener('click', () => switchStatus('actual'));
+    statusDoneBtn?.addEventListener('click', () => switchStatus('done'));
+
+
 
     // === Фильтрация списков ===
     function filterProjects() {

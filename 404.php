@@ -1,20 +1,6 @@
-<?php
-/**
- * The 404 template file
- *
- * @package Go
- */
-
-get_header();
-
-Go\page_title();
-?>
-
-<div class="content-area__wrapper">
-	<div class="content-area entry-content not-found w-full m-auto p-x">
-		<?php get_search_form(); ?>
-	</div>
+<?php get_header(); ?>
+<div class="nowide not-found">
+    <h1>Страница не найдена</h1>
+    <?php get_search_form(); ?>
 </div>
-
-<?php
-get_footer();
+<?php get_footer(); ?>

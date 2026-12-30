@@ -33,6 +33,7 @@ function obj_hide(arr)
 
 // Функция для инициализации слайдера (в попапах slick-slide имеет 0 ширину т.к. контейнер изначально скрыт при инициализации страницы. функция вызывается из fancybox, после открытия попапа
 function initSlickSlider(selector) {
+	const $ = jQuery;
 	if ($(selector).hasClass('slick-initialized')) {
 		$(selector).slick('unslick'); // Уничтожаем старый слайдер
 	}

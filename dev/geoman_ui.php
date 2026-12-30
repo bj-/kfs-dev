@@ -1,3 +1,5 @@
+<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.20.10/dist/leaflet-geoman.css">
+<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.20.10/dist/leaflet-geoman.min.js"></script>
 <style>
 .leaflet-top { top: 150px; }
 </style>

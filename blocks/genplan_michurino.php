@@ -693,17 +693,8 @@ window.onload = function() {
 <?php $i = 0;
 while (have_rows('uchastki')) : the_row();
 $i++; ?>
-    $('#poly-zvonok<?php echo $i; ?>').click(function(){
-        $.fancybox.open({
-            src: '#oknozvonok',
-            type: 'inline'
-        });
-    });
-    $('#mark-zvonok<?php echo $i; ?>').click(function(){
-        $.fancybox.open({
-            src: '#oknozvonok',
-            type: 'inline'
-        });
+    jQuery('#poly-zvonok<?= $i; ?>, #mark-zvonok<?= $i; ?>').on('click', function () {
+        Fancybox.show([{ src: '#oknozvonok', type: 'inline' }]);
     });
 <?php endwhile; ?>
     </script>

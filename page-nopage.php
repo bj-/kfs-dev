@@ -3,20 +3,6 @@
 * Template Name: Не страница
 */
 
-$dev = (@$_GET["dev"]) ? TRUE : FALSE;
-if (@$dev)
-{
-	// TODO Конструктор сайтов
-	$header		= ($_GET["header"])	? substr($_GET["header"], 0, 20)	: FALSE;
-	$first		= ($_GET["first"])	? substr($_GET["first"], 0, 20)		: FALSE;
-}
-else
-{
-	
-}
-//echo "<pre>"; var_dump($_GET); echo "</pre>";
-//echo "<pre>"; var_dump($settings); echo "</pre>";
-
 get_header(); ?>
 
 <?php 

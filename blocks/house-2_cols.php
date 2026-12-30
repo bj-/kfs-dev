@@ -242,7 +242,7 @@ Fancybox.bind('.fancybox-<?= $bUID; ?>-item<?= $key; ?>', {
 			initSlickSlider('.<?= $bUID; ?>-slick-house<?= $key; ?>');
 		},
 		// Дополнительная страховка (на случай асинхронных задержек)
-		afterClose: (fancybox) => {
+		destroy: (fancybox) => {
 			// Принудительно снимаем фокус со слайдера, если он "застрял"
 			const activeEl = document.activeElement;
 			if (activeEl?.closest('.fancybox__container') && activeEl?.matches('.slick-arrow, .slick-dots button')) {
@@ -250,8 +250,8 @@ Fancybox.bind('.fancybox-<?= $bUID; ?>-item<?= $key; ?>', {
 			}
 			
 			// Уничтожаем слайдер при закрытии, чтобы избежать конфликтов
-			if ($('.<?= $bUID; ?>-slick-house<?= $key; ?>').hasClass('slick-initialized')) {
-				$('.<?= $bUID; ?>-slick-house<?= $key; ?>').slick('unslick');
+			if (jQuery('.<?= $bUID; ?>-slick-house<?= $key; ?>').hasClass('slick-initialized')) {
+				jQuery('.<?= $bUID; ?>-slick-house<?= $key; ?>').slick('unslick');
 			}
 		}
 	}

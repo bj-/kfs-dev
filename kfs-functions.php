@@ -8,19 +8,15 @@ function get_site_settings()
 	if ( !$standalone )
 	{
 		
-		$ret["template_dir"] = __DIR__;
 		$ret["stylesheet_dir"] = __DIR__;
 			// Company settings
 		$ret["contacts"] 	= get_field("contacts", 'option');
 		$ret["company"] 	= get_field("company", 'option');
 		$ret["menu"] 		= get_field("menu", 'option');
 		$ret["company"]["copyright"] = get_field("copyright", 'option');
-		$ret["chat"] 		= get_field("site_chat", 'option');
-		$ret["chat"]		= get_field("chats", 'option');
 
 		// Site settings
 		$ret["fonts"]		= get_field('fonts', 'option');
-		//	$ret["wow_style"]	= get_field('wow_style', 'option');
 		$ret["title_style"]	= get_field('title_style', 'option');
 
 		$ret["header"]		= get_field('header', 'option');
@@ -33,7 +29,6 @@ function get_site_settings()
 	}
 	else
 	{
-		$ret["template_dir"] = get_template_directory_uri();
 		$ret["stylesheet_dir"]= get_stylesheet_directory();
 
 		$ret["size"]["title"]	= get_field('title_size', 'option');
@@ -547,6 +542,4 @@ function convertToLeafletArrayLines ($area, $shift)
 
 // Init
 $bender_settings = get_site_settings();
-
-?>
-
+$bender_settings["dev"] = ( ( $_GET['dev'] ?? '' ) === 'yep' && current_user_can( 'manage_options' ) );

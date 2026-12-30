@@ -2,10 +2,7 @@
 <?php
 //echo "<pre>block\n"; var_dump($block); echo "</pre>";
 
-$dev = ($_SERVER['SERVER_NAME'] == "kfs-dev") ? TRUE : FALSE;
-$dev = FALSE;
-$dev = TRUE;
-echo "<pre>genplan_areas\n"; var_dump($genplan_areas); echo "</pre>";
+$dev = !empty($bender_settings["dev"]);
 
 //$template_dir = get_stylesheet_directory();
 
@@ -330,7 +327,7 @@ $genplan_orders = convertToLeafletArrayOrders($block["orders"], $block["view"]["
 <?php
 if ($dev and is_file($bender_settings["stylesheet_dir"] . "/dev/geoman_ui.php")) 
 {
-	include $bender_settings["stylesheet_dir"] . "/dev/geoman_ui.php";
+	include_once $bender_settings["stylesheet_dir"] . "/dev/geoman_ui.php";
 }
 ?>
 

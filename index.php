@@ -1,36 +1,30 @@
-<?php
-/**
- * The main template file
- *
- * This is the most generic template file in a WordPress theme
- * and one of the two required files for a theme (the other being style.css).
- * It is used to display a page when nothing more specific matches a query.
- * E.g., it puts together the home page when no home.php file exists.
- *
- * @link https://developer.wordpress.org/themes/basics/template-hierarchy/
- *
- * @package Go
- */
+<?php get_header(); ?>
+<div class="nowide">
+    <?php if ( is_search() ) : ?>
+        <h1>Результаты поиска по запросу «<?php echo get_search_query(); ?>»</h1>
+    <?php elseif ( is_archive() ) : ?>
+        <?php the_archive_title( '<h1>', '</h1>' ); ?>
+    <?php elseif ( is_home() && ! is_front_page() ) : ?>
+        <h1><?php single_post_title(); ?></h1>
+    <?php endif; ?>
 
-get_header();
-
-Go\page_title();
-
-if ( have_posts() ) {
-
-	// Start the Loop.
-	while ( have_posts() ) :
-		the_post();
-		get_template_part( 'partials/content' );
-	endwhile;
-
-	// Previous/next page navigation.
-	get_template_part( 'partials/pagination' );
-
-} else {
-
-	// If no content, include the "No posts found" template.
-	get_template_part( 'partials/content', 'none' );
-}
-
-get_footer();
+    <?php if ( have_posts() ) : ?>
+        <?php while ( have_posts() ) : the_post(); ?>
+            <article <?php post_class(); ?> id="post-<?php the_ID(); ?>">
+                <h2><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h2>
+                <?php the_date( '', '<p>', '</p>' ); ?>
+                <?php if ( is_search() || is_archive() ) : ?>
+                    <?php the_excerpt(); ?>
+                <?php else : ?>
+                    <?php the_content(); ?>
+                    <?php wp_link_pages(); ?>
+                <?php endif; ?>
+            </article>
+        <?php endwhile; ?>
+        <?php the_posts_pagination(); ?>
+    <?php else : ?>
+        <p>Ничего не найдено.</p>
+        <?php get_search_form(); ?>
+    <?php endif; ?>
+</div>
+<?php get_footer(); ?>

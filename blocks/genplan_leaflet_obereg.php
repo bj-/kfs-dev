@@ -1,25 +1,12 @@
 <!-- Block: <?= $bUID; ?>, template: <?= $block["template"]; ?> -- START -->
 <?php
-$dev = ($_SERVER['SERVER_NAME'] == "kfs-dev" or @$_GET["dev"] == "yep") ? TRUE : FALSE;
-//$dev = FALSE;
+$dev = !empty($bender_settings["dev"]);
 
 $genplan_areas = convertToLeafletArrayPlace($block["areas"], $block["view"]["shift"], $block["area_prefix"]);
 $genplan_poi = convertToLeafletArrayPOI($block["poi"], $block["view"]["shift"]);
 $genplan_orders = convertToLeafletArrayOrders($block["orders"], $block["view"]["shift"]);
 $genplan_lines = convertToLeafletArrayLines($block["lines"], $block["view"]["shift"]);
 
-if ($dev) 
-{
-
-	echo '
-	<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.css">
-	<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.min.js"></script>
-	';
-
-	//echo "<pre>genplan_lines\n"; var_dump($genplan_lines); echo "</pre>";
-	echo "<pre>block[settings]\n"; var_dump($block["settings"]); echo "</pre>";
-}
-//if ( $dev ) { echo "<pre>block\n"; var_dump($block); echo "</pre>"; }
 ?>
 <style>
 #<?= $bUID; ?> { 
@@ -489,16 +476,16 @@ if ($dev)
 <!-- <?php echo $_SERVER['REQUEST_URI'] ?> -->
 <?php if ($_SERVER['REQUEST_URI'] == "/genplan-village/" ): ?>
 <a href="/o-posjolke/" class="back-btn back-btn--blur">
-	<svg class="back-btn__arrow">
-		<use href="/wp-content/themes/obereg/wp-content/themes/assembling/static/images/sprite.svg#arrow-to-left"></use>
-	</svg>
+	<svg class="back-btn__arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/>
+    </svg>
 	О поселке
 </a>
 <?php else: ?>
 <a href="/genplan-village/" class="back-btn back-btn--blur">
-	<svg class="back-btn__arrow">
-		<use href="/wp-content/themes/obereg/wp-content/themes/assembling/static/images/sprite.svg#arrow-to-left"></use>
-	</svg>
+	<svg class="back-btn__arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 12H4m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/>
+    </svg>
 	Общий план
 </a>
 <?php endif; ?>
@@ -548,7 +535,7 @@ if ($dev)
 <?php
 if ($dev and is_file($bender_settings["stylesheet_dir"] . "/dev/geoman_ui.php")) 
 {
-	include $bender_settings["stylesheet_dir"] . "/dev/geoman_ui.php";
+	include_once $bender_settings["stylesheet_dir"] . "/dev/geoman_ui.php";
 }
 ?>
 
@@ -1681,6 +1668,3 @@ echo do_shortcode('[contact-form-7 id="ebda539" title="Тест"]');
 echo '</div>';
 */
 } ?>
-
-
-
